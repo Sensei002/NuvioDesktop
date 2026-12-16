@@ -79,8 +79,8 @@ jobs:
           $dist = "dist"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
           Copy-Item "target/release/nuvio-desktop-rs.exe" $dist
-          # Ship the vendored libmpv runtime already used by the Compose build.
-          $mpv = "../composeApp/src/desktopMain/native/windows/runtime/libmpv-2.dll"
+          # Ship the vendored libmpv runtime that enables video playback.
+          $mpv = "../runtime/libmpv-2.dll"
           if (Test-Path $mpv) {
             Copy-Item $mpv $dist
           } else {
