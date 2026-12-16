@@ -1,0 +1,98 @@
+name: Rust Desktop
+
+on:
+  push:
+    branches: [main, Dev]
+    paths:
+      - "nuvio-rs/**"
+      - ".github/workflows/rust-desktop.yml"
+  pull_request:
+    paths:
+      - "nuvio-rs/**"
+      - ".github/workflows/rust-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  check:
+    name: Fmt, Clippy, Test
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: nuvio-rs
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: nuvio-rs -> target
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --all-targets
+
+  build-windows:
+    name: Build Windows (x64)
+    needs: check
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: nuvio-rs
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: nuvio-rs -> target
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - name: Assemble portable package
+        shell: pwsh
+        run: |
+          $dist = "dist"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          Copy-Item "target/release/nuvio-desktop-rs.exe" $dist
+          # Ship the vendored libmpv runtime already used by the Compose build.
+          $mpv = "../composeApp/src/desktopMain/native/windows/runtime/libmpv-2.dll"
+          if (Test-Path $mpv) {
+            Copy-Item $mpv $dist
+          } else {
+            Write-Warning "libmpv-2.dll not found; the player will report itself unavailable."
+          }
+          Copy-Item "../LICENSE" $dist -ErrorAction SilentlyContinue
+          Compress-Archive -Path "$dist/*" -DestinationPath "nuvio-desktop-rs-windows-x64.zip" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuvio-desktop-rs-windows-x64
+          path: nuvio-rs/nuvio-desktop-rs-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30

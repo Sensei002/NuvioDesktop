@@ -1,0 +1,51 @@
+[package]
+name = "nuvio-desktop-rs"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Nuvio Desktop rewritten in native Rust with egui/eframe. No WebView2, Electron or Tauri."
+license = "GPL-3.0-only"
+
+[lib]
+name = "nuvio_desktop_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nuvio-desktop-rs"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = [
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+ureq = { version = "3.6.0", features = ["json", "charset", "gzip"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+libloading = "0.9.1"
+anyhow = "1.0.105"
+thiserror = "2.0.21"
+directories = "6.0.0"
+percent-encoding = "2.3.2"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+raw-window-handle = "0.6.2"
+log = "0.4.35"
+env_logger = "0.11.13"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
